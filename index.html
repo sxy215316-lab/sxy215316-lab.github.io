@@ -4,8 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#07080d">
-<meta name="description" content="个人创作中心 — 设计、影像、文字与网页作品。">
-<title>zy · 创作中心</title>
+<meta name="description" content="ZY 的个人作品集 — 设计、影像、文字与网页。">
+<meta property="og:title" content="ZY · 个人作品集">
+<meta property="og:description" content="不解释，直接做。">
+<title>ZY · 个人作品集</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>">
 <script>document.documentElement.className = 'js';</script>
 <!--
@@ -106,7 +108,7 @@
 
   .hero-ghost{
     position:absolute;left:-.02em;bottom:-2vw;z-index:0;pointer-events:none;user-select:none;
-    font-size:clamp(150px,32vw,380px);font-weight:900;line-height:.8;letter-spacing:-.04em;
+    font-size:clamp(170px,40vw,520px);font-weight:900;line-height:.8;letter-spacing:-.04em;
     color:transparent;-webkit-text-stroke:1px rgba(255,255,255,.07);white-space:nowrap;
   }
   .ring{
@@ -302,7 +304,7 @@
     .stats{gap:10px}
     .scroll-hint{display:none}
     .ring{width:300px;height:300px;right:-150px;top:14%}
-    .hero-ghost{font-size:clamp(110px,34vw,190px)}
+    .hero-ghost{font-size:clamp(150px,48vw,300px)}
   }
 
   @media (prefers-reduced-motion: reduce){
@@ -314,7 +316,7 @@
 </head>
 <body>
 <div class="preloader" id="preloader" aria-hidden="true">
-  <div class="preloader-logo">CREATIVE<span>.</span></div>
+  <div class="preloader-logo">ZY<span>.</span></div>
   <div class="preloader-line"><i></i></div>
   <div class="preloader-note">LOADING EXPERIENCE</div>
 </div>
@@ -326,7 +328,7 @@
 <div class="progress" aria-hidden="true"></div>
 
 <header class="nav" id="top">
-  <a class="logo" href="#top"><span class="dot"></span><span class="logo-text" id="logoText">zy</span></a>
+  <a class="logo" href="#top"><span class="dot"></span><span class="logo-text" id="logoText">ZY</span></a>
   <nav class="nav-links">
     <a href="#works">作品</a>
     <a href="#about">关于</a>
@@ -338,17 +340,17 @@
   <section class="hero">
     <div class="hud" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div class="ring" aria-hidden="true"></div>
-    <div class="hero-ghost" aria-hidden="true">CREATIVE</div>
+    <div class="hero-ghost" aria-hidden="true">ZY</div>
     <div class="wrap">
-      <span class="pill anim d1"><span class="pulse"></span><span id="pillText">开放合作 · OPEN FOR WORK</span></span>
-      <h1 class="anim d2">把想法，<br><span class="grad">做成作品</span></h1>
+      <span class="pill anim d1"><span class="pulse"></span><span id="pillText">独立创作人 · OPEN FOR WORK</span></span>
+      <h1 class="anim d2">不用介绍，<br><span class="grad">作品会说话</span></h1>
       <p class="sig anim d3">
         <span class="sig-mark" aria-hidden="true">✦</span>
         <span class="sig-text" id="sigText" aria-hidden="true"></span>
         <span class="sig-caret" aria-hidden="true"></span>
         <span class="sr-only">个性签名</span>
       </p>
-      <p class="lead anim d4" id="heroLead">你好，我是 <b>zy</b>。这里汇集我的设计、影像、文字与网页作品，一个用来展示创作、也用来连接灵感的地方。</p>
+      <p class="lead anim d4" id="heroLead">我是 <b>zy</b>，独立创作人。设计、影像、文字与网页，都是我的表达方式。不追随，不解释，只把想法做成结果。</p>
       <div class="cta anim d5">
         <a class="btn btn-primary" href="#works">查看作品</a>
         <a class="btn btn-ghost" href="#contact">联系我</a>
@@ -373,8 +375,8 @@
     <div class="wrap">
       <div class="sec-head reveal">
         <div class="kicker">01 / Selected Works</div>
-        <h2>作品与项目</h2>
-        <p>一些正在做和已经做完的东西，持续更新。</p>
+        <h2>代表作品</h2>
+        <p>少而精。每一件，都拿得出手。</p>
       </div>
       <div class="grid" id="worksGrid">
         <article class="card reveal" style="transition-delay:0ms">
@@ -412,10 +414,10 @@
         <h2>关于我</h2>
       </div>
       <p class="about-lead reveal">
-        我做创作，也相信好的作品来自持续的试错。这个页面会持续更新，记录我正在做的东西。
+        我是 zy，独立创作人。做了几年内容，也在一直做自己。
       </p>
       <p class="about-lead reveal">
-        如果你有想法，欢迎来聊——合作、约稿，或者只是交换一点灵感。
+        不追热点，只做能被记住的东西。风格比技巧更值钱，作品比头衔更有分量。
       </p>
       <div class="stats" id="statsGrid">
         <div class="stat reveal"><span class="num" data-count="12" data-suf="+">0</span><span class="label">作品</span></div>
@@ -428,8 +430,8 @@
   <section id="contact" class="contact">
     <div class="wrap">
       <div class="kicker reveal">03 / Contact</div>
-      <h2 class="reveal">有想法？<br>一起做点东西。</h2>
-      <p class="reveal">邮件、私信，或者直接点下面这个按钮。</p>
+      <h2 class="reveal">有想法？<br>那就做出来。</h2>
+      <p class="reveal">合作、约稿、项目，直接找我。</p>
       <a class="btn btn-primary reveal" id="contactEmail" href="mailto:hello@example.com">hello@example.com</a>
       <div class="links" id="links"></div>
     </div>
@@ -439,11 +441,11 @@
 <footer>
   <div class="wrap">
     <span>© 2026 <span id="footerName">zy</span></span>
-    <span>HTML / CSS 手写 · GitHub Pages 托管</span>
+    <span>Designed by zy · Powered by GitHub Pages</span>
   </div>
 </footer>
 
-<script src="content.js"></script>
+<script src="content.js?v=5"></script>
 <script>
 (function () {
   'use strict';
@@ -459,7 +461,7 @@
   /* ---------- 用 content.js 渲染内容 ---------- */
   var heroLead = document.getElementById('heroLead');
   if (SITE.name) {
-    document.title = SITE.name + ' · 创作中心';
+    document.title = SITE.title || (SITE.name + ' · 个人作品集');
     if (heroLead) {
       var intro = SITE.intro || '你好，我是 {name}。这里汇集我的设计、影像、文字与网页作品，一个用来展示创作、也用来连接灵感的地方。';
       heroLead.innerHTML = esc(intro).replace(/\{name\}/g, '<b>' + esc(SITE.name) + '</b>');
