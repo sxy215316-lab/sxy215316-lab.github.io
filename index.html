@@ -32,6 +32,10 @@
     font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
     -webkit-font-smoothing:antialiased;
   }
+  body::after{
+    content:"";position:fixed;inset:0;z-index:40;pointer-events:none;opacity:.6;
+    background:repeating-linear-gradient(180deg,rgba(255,255,255,.028) 0 1px,transparent 1px 3px);
+  }
   a{color:inherit;text-decoration:none}
   ::selection{background:rgba(124,92,255,.45)}
   a:focus-visible,.btn:focus-visible{outline:2px solid var(--c2);outline-offset:3px}
@@ -189,6 +193,7 @@
   .hero-meta{
     display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:30px;
     font-size:11px;letter-spacing:.16em;color:var(--muted);text-transform:uppercase;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   }
   .hero-meta .live{
     display:inline-block;width:6px;height:6px;border-radius:50%;
@@ -255,6 +260,14 @@
 
   /* 关于 + 数据 */
   .about-lead{margin:0 0 16px;color:var(--muted);font-size:15px;line-height:1.85;max-width:620px}
+  .stack{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 0}
+  .stack span{
+    padding:7px 12px;border:1px solid var(--line);border-radius:8px;
+    background:rgba(255,255,255,.02);color:#9fb0d0;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:11px;letter-spacing:.1em;
+  }
+  .stack .stack-label{color:var(--c2);border-color:rgba(34,211,238,.35)}
   .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:44px}
   .stat{padding:22px 20px;border:1px solid var(--line);border-radius:18px;background:rgba(255,255,255,.03)}
   .stat .num{
@@ -343,14 +356,14 @@
     <div class="hero-ghost" aria-hidden="true">ZY</div>
     <div class="wrap">
       <span class="pill anim d1"><span class="pulse"></span><span id="pillText">独立创作人 · OPEN FOR WORK</span></span>
-      <h1 class="anim d2">不用介绍，<br><span class="grad">作品会说话</span></h1>
+      <h1 class="anim d2">只做第一，<br><span class="grad">不做之一</span></h1>
       <p class="sig anim d3">
         <span class="sig-mark" aria-hidden="true">✦</span>
         <span class="sig-text" id="sigText" aria-hidden="true"></span>
         <span class="sig-caret" aria-hidden="true"></span>
         <span class="sr-only">个性签名</span>
       </p>
-      <p class="lead anim d4" id="heroLead">我是 <b>zy</b>，独立创作人。设计、影像、文字与网页，都是我的表达方式。不追随，不解释，只把想法做成结果。</p>
+      <p class="lead anim d4" id="heroLead">我是 <b>zy</b>，独立创作人。设计、影像、文字与网页，都是我的武器。不解释，不追随，只用结果说话。</p>
       <div class="cta anim d5">
         <a class="btn btn-primary" href="#works">查看作品</a>
         <a class="btn btn-ghost" href="#contact">联系我</a>
@@ -359,6 +372,8 @@
         <span class="hero-time"><i class="live"></i><b id="clock">--:--:--</b></span>
         <span class="sep"></span>
         <span>BASED IN <b id="basedIn">中国</b></span>
+        <span class="sep"></span>
+        <span>RENDER <b id="fps">60</b> FPS</span>
       </div>
     </div>
     <div class="scroll-hint" aria-hidden="true"><span>SCROLL</span><i></i></div>
@@ -376,7 +391,7 @@
       <div class="sec-head reveal">
         <div class="kicker">01 / Selected Works</div>
         <h2>代表作品</h2>
-        <p>少而精。每一件，都拿得出手。</p>
+        <p>不废话，直接看。每一件，都是答案。</p>
       </div>
       <div class="grid" id="worksGrid">
         <article class="card reveal" style="transition-delay:0ms">
@@ -414,11 +429,12 @@
         <h2>关于我</h2>
       </div>
       <p class="about-lead reveal">
-        我是 zy，独立创作人。做了几年内容，也在一直做自己。
+        我是 zy，独立创作人。不靠头衔，不靠人设，靠作品。
       </p>
       <p class="about-lead reveal">
-        不追热点，只做能被记住的东西。风格比技巧更值钱，作品比头衔更有分量。
+        不追热点，只做能被记住的东西。风格比技巧值钱，作品比头衔硬。
       </p>
+      <div class="stack reveal" id="stackBar" aria-label="技术栈"></div>
       <div class="stats" id="statsGrid">
         <div class="stat reveal"><span class="num" data-count="12" data-suf="+">0</span><span class="label">作品</span></div>
         <div class="stat reveal"><span class="num" data-count="30" data-suf="+">0</span><span class="label">合作</span></div>
@@ -445,7 +461,7 @@
   </div>
 </footer>
 
-<script src="content.js?v=5"></script>
+<script src="content.js?v=6"></script>
 <script>
 (function () {
   'use strict';
@@ -474,7 +490,7 @@
   if (logoText && SITE.logo) logoText.textContent = SITE.logo;
 
   var pillText = document.getElementById('pillText');
-  if (pillText && SITE.availability) pillText.textContent = SITE.availability + ' · OPEN FOR WORK';
+  if (pillText && SITE.availability) pillText.textContent = SITE.availability + ' · ONLINE';
 
   var basedIn = document.getElementById('basedIn');
   if (basedIn && SITE.location) basedIn.textContent = SITE.location;
@@ -498,6 +514,17 @@
         (w.tags ? '<span class="tag">' + esc(w.tags) + '</span>' : '') +
         '</article>';
     }).join('');
+  }
+
+  var stackBar = document.getElementById('stackBar');
+  if (stackBar) {
+    if (Array.isArray(SITE.stack) && SITE.stack.length) {
+      stackBar.innerHTML = '<span class="stack-label">STACK</span>' + SITE.stack.map(function (t) {
+        return '<span>' + esc(t) + '</span>';
+      }).join('');
+    } else {
+      stackBar.style.display = 'none';
+    }
   }
 
   var statsGrid = document.getElementById('statsGrid');
@@ -710,6 +737,22 @@
     };
     tickClock();
     setInterval(tickClock, 1000);
+  }
+
+  /* ---------- FPS 计数器 ---------- */
+  var fpsEl = document.getElementById('fps');
+  if (fpsEl && !reduce) {
+    var frames = 0, lastFps = performance.now();
+    (function countFrames() {
+      frames++;
+      var now = performance.now();
+      if (now - lastFps >= 1000) {
+        fpsEl.textContent = Math.round(frames * 1000 / (now - lastFps));
+        frames = 0;
+        lastFps = now;
+      }
+      requestAnimationFrame(countFrames);
+    })();
   }
 
   /* ---------- 按钮点击波纹 ---------- */
