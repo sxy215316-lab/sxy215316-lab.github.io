@@ -780,35 +780,49 @@
     })();
   }
 
-  /* ---------- 背景音乐（Web Audio 实时合成，不依赖音频文件） ---------- */
+  /* ---------- 背景音乐（Web Audio 实时合成：Synthwave 暗黑电子，不依赖音频文件） ---------- */
   var bgmBtn = document.getElementById('bgmToggle');
   if (bgmBtn) {
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) {
       bgmBtn.style.display = 'none';
     } else {
-      var actx = null, bgmGain = null, bgmBus = null, bgmOn = false, bgmTimer = null;
-      var padOscs = [], chordIdx = 0, arpStep = 0;
-      var nextPadAt = 0, nextArpAt = 0;
+      var actx = null, bgmGain = null, arpBus = null, drumBus = null, bassBus = null;
+      var padOscs = [], noiseBuf = null;
+      var bgmOn = false, bgmTimer = null, stepIdx = 0, nextStepAt = 0;
       var CHORDS = [
         [110.00, 130.81, 164.81], // Am
         [87.31, 110.00, 130.81],  // F
         [130.81, 164.81, 196.00], // C
         [98.00, 123.47, 146.83]   // G
       ];
-      var PAD = 8.0, STEP = 0.4;
+      var STEP = 0.15; // 16 分音符，100 BPM
+      var PATTERN = [0, 1, 2, 1, 2, 0, 1, 2];
 
       function buildBGM() {
         actx = new AC();
+
+        var comp = actx.createDynamicsCompressor();
+        comp.threshold.value = -18;
+        comp.knee.value = 12;
+        comp.ratio.value = 4;
+        comp.attack.value = 0.01;
+        comp.release.value = 0.2;
+
         bgmGain = actx.createGain();
         bgmGain.gain.value = 0;
-        bgmGain.connect(actx.destination);
+        bgmGain.connect(comp);
+        comp.connect(actx.destination);
 
+        // pad
         var lp = actx.createBiquadFilter();
         lp.type = 'lowpass';
-        lp.frequency.value = 620;
+        lp.frequency.value = 700;
         lp.Q.value = 0.6;
-        lp.connect(bgmGain);
+        var padBus = actx.createGain();
+        padBus.gain.value = 0.12;
+        lp.connect(padBus);
+        padBus.connect(bgmGain);
 
         var lfo = actx.createOscillator();
         var lfoGain = actx.createGain();
@@ -825,7 +839,7 @@
             o.detune.value = d ? 7 : -7;
             o.frequency.value = CHORDS[0][i];
             var g = actx.createGain();
-            g.gain.value = 0.04;
+            g.gain.value = 0.22;
             o.connect(g);
             g.connect(lp);
             o.start();
@@ -833,27 +847,103 @@
           }
         }
 
+        // 鼓、贝斯总线
+        drumBus = actx.createGain();
+        drumBus.gain.value = 0.55;
+        drumBus.connect(bgmGain);
+        bassBus = actx.createGain();
+        bassBus.gain.value = 0.5;
+        bassBus.connect(bgmGain);
+
+        // 琶音 + 延迟
+        arpBus = actx.createGain();
+        arpBus.gain.value = 0.5;
         var delay = actx.createDelay(1.0);
-        delay.delayTime.value = 0.42;
+        delay.delayTime.value = 0.3;
         var fb = actx.createGain();
-        fb.gain.value = 0.35;
-        bgmBus = actx.createGain();
-        bgmBus.gain.value = 0.8;
-        bgmBus.connect(bgmGain);
-        bgmBus.connect(delay);
+        fb.gain.value = 0.3;
+        arpBus.connect(bgmGain);
+        arpBus.connect(delay);
         delay.connect(fb);
         fb.connect(delay);
         delay.connect(bgmGain);
 
-        chordIdx = 0;
-        arpStep = 0;
+        // 噪声缓冲
+        noiseBuf = actx.createBuffer(1, actx.sampleRate * 0.4, actx.sampleRate);
+        var data = noiseBuf.getChannelData(0);
+        for (var n = 0; n < data.length; n++) data[n] = Math.random() * 2 - 1;
       }
 
       function setChord(idx) {
         var chord = CHORDS[idx];
         for (var i = 0; i < padOscs.length; i++) {
-          padOscs[i].osc.frequency.setTargetAtTime(chord[padOscs[i].idx], actx.currentTime, 1.2);
+          padOscs[i].osc.frequency.setTargetAtTime(chord[padOscs[i].idx], actx.currentTime, 0.45);
         }
+      }
+
+      function kick(when) {
+        var o = actx.createOscillator();
+        var g = actx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(150, when);
+        o.frequency.exponentialRampToValueAtTime(45, when + 0.12);
+        g.gain.setValueAtTime(0.9, when);
+        g.gain.exponentialRampToValueAtTime(0.001, when + 0.3);
+        o.connect(g);
+        g.connect(drumBus);
+        o.start(when);
+        o.stop(when + 0.32);
+      }
+
+      function snare(when) {
+        var src = actx.createBufferSource();
+        src.buffer = noiseBuf;
+        var hp = actx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.value = 1400;
+        var g = actx.createGain();
+        g.gain.setValueAtTime(0.4, when);
+        g.gain.exponentialRampToValueAtTime(0.001, when + 0.16);
+        src.connect(hp);
+        hp.connect(g);
+        g.connect(drumBus);
+        src.start(when);
+        src.stop(when + 0.2);
+      }
+
+      function hat(when, vel) {
+        var src = actx.createBufferSource();
+        src.buffer = noiseBuf;
+        var hp = actx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.value = 7000;
+        var g = actx.createGain();
+        g.gain.setValueAtTime(0.18 * vel, when);
+        g.gain.exponentialRampToValueAtTime(0.001, when + 0.05);
+        src.connect(hp);
+        hp.connect(g);
+        g.connect(drumBus);
+        src.start(when);
+        src.stop(when + 0.08);
+      }
+
+      function bassNote(freq, when) {
+        var o = actx.createOscillator();
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(freq, when);
+        var f = actx.createBiquadFilter();
+        f.type = 'lowpass';
+        f.frequency.setValueAtTime(800, when);
+        f.frequency.exponentialRampToValueAtTime(160, when + 0.2);
+        var g = actx.createGain();
+        g.gain.setValueAtTime(0.0001, when);
+        g.gain.exponentialRampToValueAtTime(0.5, when + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, when + 0.24);
+        o.connect(f);
+        f.connect(g);
+        g.connect(bassBus);
+        o.start(when);
+        o.stop(when + 0.26);
       }
 
       function pluck(freq, when) {
@@ -862,33 +952,35 @@
         o.frequency.value = freq;
         var g = actx.createGain();
         g.gain.setValueAtTime(0.0001, when);
-        g.gain.exponentialRampToValueAtTime(0.14, when + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.0001, when + 0.5);
+        g.gain.exponentialRampToValueAtTime(0.16, when + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, when + 0.16);
         o.connect(g);
-        g.connect(bgmBus);
+        g.connect(arpBus);
         o.start(when);
-        o.stop(when + 0.55);
+        o.stop(when + 0.18);
       }
 
       function scheduleBGM() {
         if (!bgmOn) return;
         var now = actx.currentTime;
-        if (now >= nextPadAt) {
-          chordIdx = (chordIdx + 1) % CHORDS.length;
-          setChord(chordIdx);
-          nextPadAt += PAD;
-          if (nextPadAt < now) nextPadAt = now + PAD;
+        while (nextStepAt < now + 0.3) {
+          var when = nextStepAt;
+          var s = stepIdx;
+          var chordIndex = Math.floor(s / 32) % CHORDS.length;
+          var chord = CHORDS[chordIndex];
+          if (s % 32 === 0) setChord(chordIndex);
+          if (s % 4 === 0) kick(when);
+          if (s % 8 === 4) snare(when);
+          if (s % 2 === 1) hat(when, 0.7 + Math.random() * 0.3);
+          if (s % 2 === 0) {
+            var root = chord[0] / 2;
+            bassNote(s % 8 === 4 ? root * 1.5 : root, when);
+          }
+          pluck(chord[PATTERN[s % PATTERN.length]] * 2, when);
+          stepIdx++;
+          nextStepAt += STEP;
         }
-        var guard = 0;
-        while (nextArpAt < now + 0.5 && guard < 4) {
-          var chord = CHORDS[chordIdx];
-          var pattern = [0, 1, 2, 1, 2, 0, 1, 2];
-          pluck(chord[pattern[arpStep % pattern.length]] * 2, nextArpAt);
-          arpStep++;
-          nextArpAt += STEP;
-          guard++;
-        }
-        if (nextArpAt < now) nextArpAt = now + 0.1;
+        if (nextStepAt < now) nextStepAt = now + 0.05;
       }
 
       function toggleBGM() {
@@ -896,18 +988,17 @@
         bgmOn = !bgmOn;
         if (bgmOn) {
           if (actx.state === 'suspended') actx.resume();
-          nextPadAt = actx.currentTime + PAD;
-          nextArpAt = actx.currentTime + 0.15;
-          arpStep = 0;
+          stepIdx = 0;
+          nextStepAt = actx.currentTime + 0.08;
           bgmGain.gain.cancelScheduledValues(actx.currentTime);
-          bgmGain.gain.setTargetAtTime(0.22, actx.currentTime, 1.2);
+          bgmGain.gain.setTargetAtTime(0.5, actx.currentTime, 1.0);
           if (bgmTimer) clearInterval(bgmTimer);
-          bgmTimer = setInterval(scheduleBGM, 120);
+          bgmTimer = setInterval(scheduleBGM, 80);
         } else {
           bgmGain.gain.cancelScheduledValues(actx.currentTime);
           bgmGain.gain.setTargetAtTime(0, actx.currentTime, 0.3);
           if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
-          setTimeout(function () { if (!bgmOn && actx) actx.suspend(); }, 1400);
+          setTimeout(function () { if (!bgmOn && actx) actx.suspend(); }, 1200);
         }
         bgmBtn.classList.toggle('on', bgmOn);
         bgmBtn.setAttribute('aria-pressed', bgmOn ? 'true' : 'false');
@@ -915,6 +1006,18 @@
         if (lbl) lbl.textContent = bgmOn ? 'PLAYING' : 'BGM';
       }
       bgmBtn.addEventListener('click', toggleBGM);
+
+      // 浏览器禁止无交互自动播放：首次触摸/点击/按键页面任意处自动开始
+      function firstGesture(e) {
+        if (e && e.target && bgmBtn.contains(e.target)) return;
+        if (!bgmOn) toggleBGM();
+        document.removeEventListener('pointerdown', firstGesture, true);
+        document.removeEventListener('touchstart', firstGesture, true);
+        document.removeEventListener('keydown', firstGesture, true);
+      }
+      document.addEventListener('pointerdown', firstGesture, true);
+      document.addEventListener('touchstart', firstGesture, true);
+      document.addEventListener('keydown', firstGesture, true);
     }
   }
 
