@@ -8,8 +8,8 @@
    · links      —— 社交链接，可以一直加，留空就不显示
    ========================================================= */
 window.SITE = {
-  name: '你的名字',
-  logo: '创作中心',
+  name: 'zy',
+  logo: 'zy',
   email: 'hello@example.com',
   location: '中国',
   availability: '开放合作',
