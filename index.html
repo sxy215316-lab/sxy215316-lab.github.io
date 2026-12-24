@@ -289,6 +289,26 @@
   }
   .links a:hover{color:var(--ink);border-color:rgba(255,255,255,.25);transform:translateY(-2px)}
 
+  /* 背景音乐按钮 */
+  .bgm{
+    position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:70;
+    display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:999px;
+    border:1px solid var(--line);background:rgba(7,8,13,.72);color:var(--muted);
+    -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:11px;letter-spacing:.16em;cursor:pointer;
+    transition:border-color .3s,color .3s,box-shadow .3s;
+  }
+  .bgm:hover{border-color:rgba(255,255,255,.22);color:var(--ink)}
+  .bgm.on{border-color:rgba(34,211,238,.5);color:var(--c2);box-shadow:0 0 30px -10px rgba(34,211,238,.6)}
+  .bgm .eq{display:flex;align-items:flex-end;gap:2px;height:12px}
+  .bgm .eq i{display:block;width:2px;height:4px;border-radius:1px;background:currentColor;opacity:.7}
+  .bgm.on .eq i{animation:eq .8s ease-in-out infinite}
+  .bgm.on .eq i:nth-child(2){animation-delay:.12s}
+  .bgm.on .eq i:nth-child(3){animation-delay:.24s}
+  .bgm.on .eq i:nth-child(4){animation-delay:.36s}
+  @keyframes eq{0%,100%{height:3px}50%{height:12px}}
+
   footer{
     border-top:1px solid var(--line);padding:28px 0;
     font-size:12px;color:var(--muted);
@@ -356,7 +376,7 @@
     <div class="hero-ghost" aria-hidden="true">ZY</div>
     <div class="wrap">
       <span class="pill anim d1"><span class="pulse"></span><span id="pillText">独立创作人 · OPEN FOR WORK</span></span>
-      <h1 class="anim d2">海到无边天作岸，<br><span class="grad">山登绝顶我为峰</span></h1>
+      <h1 class="anim d2">海到无边天作岸<br><span class="grad">山登绝顶我为峰</span></h1>
       <p class="sig anim d3">
         <span class="sig-mark" aria-hidden="true">✦</span>
         <span class="sig-text" id="sigText" aria-hidden="true"></span>
@@ -460,6 +480,11 @@
     <span>Designed by zy · Powered by GitHub Pages</span>
   </div>
 </footer>
+
+<button class="bgm" id="bgmToggle" type="button" aria-pressed="false" aria-label="背景音乐开关">
+  <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+  <span id="bgmLabel">BGM</span>
+</button>
 
 <script src="content.js?v=6"></script>
 <script>
@@ -753,6 +778,144 @@
       }
       requestAnimationFrame(countFrames);
     })();
+  }
+
+  /* ---------- 背景音乐（Web Audio 实时合成，不依赖音频文件） ---------- */
+  var bgmBtn = document.getElementById('bgmToggle');
+  if (bgmBtn) {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) {
+      bgmBtn.style.display = 'none';
+    } else {
+      var actx = null, bgmGain = null, bgmBus = null, bgmOn = false, bgmTimer = null;
+      var padOscs = [], chordIdx = 0, arpStep = 0;
+      var nextPadAt = 0, nextArpAt = 0;
+      var CHORDS = [
+        [110.00, 130.81, 164.81], // Am
+        [87.31, 110.00, 130.81],  // F
+        [130.81, 164.81, 196.00], // C
+        [98.00, 123.47, 146.83]   // G
+      ];
+      var PAD = 8.0, STEP = 0.4;
+
+      function buildBGM() {
+        actx = new AC();
+        bgmGain = actx.createGain();
+        bgmGain.gain.value = 0;
+        bgmGain.connect(actx.destination);
+
+        var lp = actx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = 620;
+        lp.Q.value = 0.6;
+        lp.connect(bgmGain);
+
+        var lfo = actx.createOscillator();
+        var lfoGain = actx.createGain();
+        lfo.frequency.value = 0.07;
+        lfoGain.gain.value = 180;
+        lfo.connect(lfoGain);
+        lfoGain.connect(lp.frequency);
+        lfo.start();
+
+        for (var i = 0; i < 3; i++) {
+          for (var d = 0; d < 2; d++) {
+            var o = actx.createOscillator();
+            o.type = 'sawtooth';
+            o.detune.value = d ? 7 : -7;
+            o.frequency.value = CHORDS[0][i];
+            var g = actx.createGain();
+            g.gain.value = 0.04;
+            o.connect(g);
+            g.connect(lp);
+            o.start();
+            padOscs.push({ osc: o, idx: i });
+          }
+        }
+
+        var delay = actx.createDelay(1.0);
+        delay.delayTime.value = 0.42;
+        var fb = actx.createGain();
+        fb.gain.value = 0.35;
+        bgmBus = actx.createGain();
+        bgmBus.gain.value = 0.8;
+        bgmBus.connect(bgmGain);
+        bgmBus.connect(delay);
+        delay.connect(fb);
+        fb.connect(delay);
+        delay.connect(bgmGain);
+
+        chordIdx = 0;
+        arpStep = 0;
+      }
+
+      function setChord(idx) {
+        var chord = CHORDS[idx];
+        for (var i = 0; i < padOscs.length; i++) {
+          padOscs[i].osc.frequency.setTargetAtTime(chord[padOscs[i].idx], actx.currentTime, 1.2);
+        }
+      }
+
+      function pluck(freq, when) {
+        var o = actx.createOscillator();
+        o.type = 'triangle';
+        o.frequency.value = freq;
+        var g = actx.createGain();
+        g.gain.setValueAtTime(0.0001, when);
+        g.gain.exponentialRampToValueAtTime(0.14, when + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, when + 0.5);
+        o.connect(g);
+        g.connect(bgmBus);
+        o.start(when);
+        o.stop(when + 0.55);
+      }
+
+      function scheduleBGM() {
+        if (!bgmOn) return;
+        var now = actx.currentTime;
+        if (now >= nextPadAt) {
+          chordIdx = (chordIdx + 1) % CHORDS.length;
+          setChord(chordIdx);
+          nextPadAt += PAD;
+          if (nextPadAt < now) nextPadAt = now + PAD;
+        }
+        var guard = 0;
+        while (nextArpAt < now + 0.5 && guard < 4) {
+          var chord = CHORDS[chordIdx];
+          var pattern = [0, 1, 2, 1, 2, 0, 1, 2];
+          pluck(chord[pattern[arpStep % pattern.length]] * 2, nextArpAt);
+          arpStep++;
+          nextArpAt += STEP;
+          guard++;
+        }
+        if (nextArpAt < now) nextArpAt = now + 0.1;
+      }
+
+      function toggleBGM() {
+        if (!actx) buildBGM();
+        bgmOn = !bgmOn;
+        if (bgmOn) {
+          if (actx.state === 'suspended') actx.resume();
+          nextPadAt = actx.currentTime + PAD;
+          nextArpAt = actx.currentTime + 0.15;
+          arpStep = 0;
+          bgmGain.gain.cancelScheduledValues(actx.currentTime);
+          bgmGain.gain.setTargetAtTime(0.22, actx.currentTime, 1.2);
+          if (bgmTimer) clearInterval(bgmTimer);
+          bgmTimer = setInterval(scheduleBGM, 120);
+        } else {
+          bgmGain.gain.cancelScheduledValues(actx.currentTime);
+          bgmGain.gain.setTargetAtTime(0, actx.currentTime, 0.3);
+          if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
+          setTimeout(function () { if (!bgmOn && actx) actx.suspend(); }, 1400);
+        }
+        bgmBtn.classList.toggle('on', bgmOn);
+        bgmBtn.setAttribute('aria-pressed', bgmOn ? 'true' : 'false');
+        var lbl = document.getElementById('bgmLabel');
+        if (lbl) lbl.textContent = bgmOn ? 'PLAYING' : 'BGM';
+      }
+      bgmBtn.addEventListener('click', toggleBGM);
+    }
   }
 
   /* ---------- 按钮点击波纹 ---------- */
